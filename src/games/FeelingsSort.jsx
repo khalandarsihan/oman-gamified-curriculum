@@ -1,12 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import RoundRunner from '../components/RoundRunner.jsx';
 import Choice from '../components/Choice.jsx';
-import { FEELINGS, FEELING_WORDS } from '../content.js';
 import { shuffle } from '../arabic.js';
 import Draggable from '../components/Draggable.jsx';
 
-function Sort({ onDone }) {
-  const cards = useMemo(() => shuffle(FEELINGS).map((c, i) => ({ ...c, i })), []);
+function Sort({ d, onDone }) {
+  const cards = useMemo(() => shuffle(d.cards).map((c, i) => ({ ...c, i })), []); // eslint-disable-line
   const [placed, setPlaced] = useState({}); // i -> side
   const [held, setHeld] = useState(null);
   const [errs, setErrs] = useState(0);
@@ -27,7 +26,7 @@ function Sort({ onDone }) {
   return (
     <div className="card">
       <p className="mode" title="Sort each feeling: who felt it? Tap a card then tap a box, or drag it.">مَنْ شَعَرَ بِهَذَا؟ صَنِّفِ الْبِطَاقَاتِ</p>
-      <div className="cols">{bucket('q', 'قُرَيْشٌ', 'Quraysh')}{bucket('m', 'أَهْلُ الْمَدِينَةِ', 'The people of Madinah')}</div>
+      <div className="cols">{d.buckets.map((b) => bucket(b.id, b.ar, b.en))}</div>
       <div className="pool">
         {left.map((c) => (
           <Draggable key={c.i} className={'card-s' + (held === c.i ? ' sel' : '') + (flash === c.i ? ' bad' : '')} title={c.en}
@@ -41,15 +40,17 @@ function Sort({ onDone }) {
   );
 }
 
-const ROUNDS = [{ t: 'sort' }, { t: 'word', side: 'q' }, { t: 'word', side: 'm' }];
-
-export default function FeelingsSort({ onExit }) {
+// data: { buckets: [{ id, ar, en }], cards: [{ ar, en, side }], followup?: { prompt, promptEn, byBucket: { [id]: { ar, en, answer, opts: [[ar, en]] } } } }
+export default function FeelingsSort({ activity, onExit }) {
+  const d = activity.data;
+  const FEELING_WORDS = d.followup ? d.followup.byBucket : {};
+  const ROUNDS = useMemo(() => [{ t: 'sort' }, ...(d.followup ? d.buckets.map((b) => ({ t: 'word', side: b.id })) : [])], [d]);
   return (
-    <RoundRunner title="الْمَشَاعِرُ" titleEn="Feelings Sort: compare Quraysh and the people of Madinah (book p. 94)" rounds={ROUNDS} onExit={onExit} icon="🎭"
-      render={(r, done) => r.t === 'sort' ? <Sort onDone={done} /> : (
+    <RoundRunner title={activity.ar} titleEn={`${activity.sub}. ${activity.hint}`} rounds={ROUNDS} onExit={onExit} icon={activity.icon}
+      render={(r, done) => r.t === 'sort' ? <Sort d={d} onDone={done} /> : (
         <div className="card">
-          <p className="mode" title="What was the main feeling?">مَا الشُّعُورُ الْأَسَاسِيُّ؟</p>
-          <p className="cloze" title={FEELING_WORDS[r.side].en}>مَشَاعِرُ {FEELING_WORDS[r.side].ar}: ______</p>
+          <p className="mode" title={d.followup.promptEn}>{d.followup.prompt}</p>
+          <p className="cloze" title={FEELING_WORDS[r.side].en}>{FEELING_WORDS[r.side].ar}: ______</p>
           <Choice options={FEELING_WORDS[r.side].opts.map(([ar, en]) => ({ label: ar, hint: en, ok: ar === FEELING_WORDS[r.side].answer }))} onDone={done} />
         </div>
       )} />

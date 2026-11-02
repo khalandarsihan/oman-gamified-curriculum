@@ -2,21 +2,22 @@ import React, { useMemo } from 'react';
 import RoundRunner from '../components/RoundRunner.jsx';
 import TileBuilder from '../components/TileBuilder.jsx';
 import Annotated from '../components/Annotated.jsx';
-import { SENTENCES } from '../content.js';
 import { shuffle } from '../arabic.js';
 
-function plan() {
+function plan(SENTENCES) {
   const lv = (n) => shuffle(SENTENCES.filter((s) => s.level === n));
   return [...lv(1).slice(0, 3), ...lv(2).slice(0, 3), ...lv(3).slice(0, 2)];
 }
 
 // dir "ar": see English, build the Arabic. dir "en": see Arabic, build the English.
-export default function BuildSentence({ dir, onExit }) {
-  const rounds = useMemo(plan, []);
-  const toAr = dir === 'ar';
+// data: { sentences: [{ id, level, ar: [phrases], en: [phrases] }] };  config: { dir }
+export default function BuildSentence({ activity, onExit }) {
+  const SENTENCES = activity.data.sentences;
+  const rounds = useMemo(() => plan(SENTENCES), [SENTENCES]);
+  const toAr = activity.config.dir === 'ar';
   return (
-    <RoundRunner title={toAr ? 'ابْنِ بِالْعَرَبِيَّةِ' : 'ابْنِ بِالْإِنْجِلِيزِيَّةِ'} titleEn={toAr ? 'Build in Arabic: see the English sentence, build the Arabic' : 'Build in English: see the Arabic sentence, build the English'}
-      rounds={rounds} onExit={onExit} icon={toAr ? '🧱' : '🧩'}
+    <RoundRunner title={activity.ar} titleEn={`${activity.sub}. ${activity.hint}`}
+      rounds={rounds} onExit={onExit} icon={activity.icon}
       render={(s, done) => {
         const others = shuffle(SENTENCES.filter((x) => x.id !== s.id)).flatMap((x) => (toAr ? x.ar : x.en));
         const extra = others.filter((t) => !(toAr ? s.ar : s.en).includes(t)).slice(0, 2);

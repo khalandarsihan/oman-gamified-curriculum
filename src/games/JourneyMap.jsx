@@ -1,10 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { addXp, awardBadge } from '../store.js';
-import { LESSON, STATIONS, QUESTIONS, VERSE } from '../data.js';
+import { useLesson } from '../lessons.js';
 
 const PATH_D =
   'M 300 540 C 340 470, 210 470, 235 405 S 110 335, 150 270 S 275 205, 235 140 S 165 85, 205 45';
-const FRACTIONS = [0, 0.27, 0.5, 0.74, 1];
 const XP_FIRST = 10, XP_SECOND = 5, XP_LATE = 2, STREAK_BONUS = 5;
 
 // ---- tiny sound effects (WebAudio, no files) ---------------------------------
@@ -27,18 +26,23 @@ function beep(freqs, dur = 0.12, muted) {
 
 // Hook for a future Moodle write-back (web service / LTI). For the prototype it only logs and saves locally.
 function postScore(result) {
+  const key = 'ogc-best-' + result.lesson;
   console.log('[hijra-game] score', result);
   try {
-    const best = JSON.parse(localStorage.getItem('hijra-best') || '{"xp":0}');
-    if (result.xp > best.xp) localStorage.setItem('hijra-best', JSON.stringify(result));
+    const best = JSON.parse(localStorage.getItem(key) || '{"xp":0}');
+    if (result.xp > best.xp) localStorage.setItem(key, JSON.stringify(result));
   } catch { /* ignore */ }
 }
 
-function bestScore() {
-  try { return JSON.parse(localStorage.getItem('hijra-best') || 'null'); } catch { return null; }
+function bestScore(lessonId) {
+  try { return JSON.parse(localStorage.getItem('ogc-best-' + lessonId) || 'null'); } catch { return null; }
 }
 
-export default function JourneyMap({ onExit }) {
+export default function JourneyMap({ activity, onExit }) {
+  const lessonData = useLesson();
+  const { stations: STATIONS, questions: QUESTIONS, verse: VERSE, seaLabel, subtitle, end } = activity.data;
+  const LESSON = { title: lessonData.title.ar, titleEn: lessonData.title.en };
+  const FRACTIONS = STATIONS.map((_, i) => i / (STATIONS.length - 1));
   const [phase, setPhase] = useState('start'); // start | play | end
   const [muted, setMuted] = useState(false);
   const [qi, setQi] = useState(0);
@@ -117,7 +121,7 @@ export default function JourneyMap({ onExit }) {
     const ni = qi + 1;
     setWrong([]); setSolved(false); setGain(null); setShowHint(false);
     if (ni >= QUESTIONS.length) {
-      const res = { xp, firstTry, total: QUESTIONS.length, lesson: 'U2L6', at: new Date().toISOString() };
+      const res = { xp, firstTry, total: QUESTIONS.length, lesson: lessonData.id, at: new Date().toISOString() };
       postScore(res); addXp(xp); awardBadge('hero'); setPhase('end'); beep([523, 659, 784, 1047], 0.15, muted); return;
     }
     setQi(ni);
@@ -130,14 +134,14 @@ export default function JourneyMap({ onExit }) {
 
   const stars = firstTry >= 9 ? 3 : firstTry >= 6 ? 2 : 1;
   const traveling = arrival === null;
-  const best = useMemo(bestScore, [phase]);
+  const best = useMemo(() => bestScore(lessonData.id), [phase]); // eslint-disable-line
 
   // ---- screens ---------------------------------------------------------------
   if (phase === 'start') {
     return (
       <div className="screen start">
-        <h1 title={LESSON.titleEn}>رِحْلَةُ الْهِجْرَةِ</h1>
-        <p className="sub" title="Journey of the Hijra">سِرْ مَعَ الرَّسُولِ ﷺ وَأَبِي بَكْرٍ إِلَى الْمَدِينَةِ</p>
+        <h1 title={LESSON.titleEn}>{activity.ar}</h1>
+        <p className="sub" title={subtitle.en}>{subtitle.ar}</p>
         <p className="verse" title={VERSE.en}>{VERSE.ar}</p>
         <div className="route-preview" aria-hidden="true">{STATIONS.map((s) => <span key={s.id} title={s.en}>{s.icon}</span>)}</div>
         <button className="btn big" onClick={start}>ابْدَأِ الرِّحْلَةَ <small>Start</small></button>
@@ -152,8 +156,8 @@ export default function JourneyMap({ onExit }) {
     return (
       <div className="screen end">
         <div className="badge" title="Hero of the Hijra">🏅</div>
-        <h1>بَطَلُ الْهِجْرَةِ</h1>
-        <p className="sub" title="You reached Madinah!">وَصَلْتَ إِلَى الْمَدِينَةِ!</p>
+        <h1 title={end.title.en}>{end.title.ar}</h1>
+        <p className="sub" title={end.sub.en}>{end.sub.ar}</p>
         <div className="stars" aria-label={`${stars} stars`}>{[1, 2, 3].map((n) => <span key={n} className={n <= stars ? 'on' : ''}>★</span>)}</div>
         <p className="big-xp" title="Experience points">{xp} XP</p>
         <p title="Correct on the first try">{firstTry} / {QUESTIONS.length} ✓</p>
@@ -185,7 +189,7 @@ export default function JourneyMap({ onExit }) {
             </defs>
             <rect width="400" height="600" fill="url(#sand)" />
             <path d="M0 0 H70 C95 120 40 230 75 330 C100 430 55 520 85 600 H0 Z" fill="url(#sea)" />
-            <text x="12" y="300" className="sea-label" transform="rotate(-90 12 300)"><title>The Red Sea</title>الْبَحْرُ الْأَحْمَرُ</text>
+            <text x="12" y="300" className="sea-label" transform="rotate(-90 12 300)"><title>{seaLabel.en}</title>{seaLabel.ar}</text>
             <path ref={pathRef} d={PATH_D} className="route" />
             <path d={PATH_D} className="route done" style={{ strokeDasharray: `${len} ${total}` }} />
             {stops.map((s, i) => (

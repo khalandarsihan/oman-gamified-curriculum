@@ -2,20 +2,23 @@
 
 Games, vocabulary practice and a teacher dashboard for the Omani school curriculum (Grade 6 first). The first lesson inside it is *The Blessed Hijra* (Islamic Studies, Unit 2 Lesson 6): "Journey of the Hijra".
 
-React + Vite game for Grade 6 Islamic Studies, Unit 2 Lesson 6. Content is from book pp. 89-94 (`src/data.js`).
-Arabic is the main text; English appears only as hover hints (`title`) and the 💡 hint after a wrong answer.
+## How it is organised
+- `src/` the React app: login, subject/lesson picker, lesson hub, and the game engines (`src/games`, `src/components`). The engines contain **no lesson content**.
+- `public/content/` the curriculum as data: `curriculum.json` (grades, semesters, subjects) and one folder per lesson with `lesson.json`, audio and images. See `docs/ADDING_A_LESSON.md`.
+- `server/` accounts and per-lesson progress (Express + SQLite). `scripts/create-teacher.js` makes the teacher account.
+- `tools/` `build-index.js` (validates lessons, builds the index; runs before dev and build) and `gen_audio.py`.
+- `tests/` `npm test` (server) and `npm run test:e2e` (real headless Chrome: login, picker, games, teacher page).
+- `deploy/` install and deploy scripts for a droplet (Caddy HTTPS, systemd, nightly backups).
 
+Arabic is the main text everywhere; English appears only as hover hints (settable to open / hover / hidden).
+Scoring: +10 first try, +5 second, +2 later. Progress (XP, word levels, badges) is saved per lesson.
+
+## Run
     npm install
-    npm run dev        # http://localhost:5180
-
-Scoring: +10 first try, +5 second, +2 later, +5 bonus every 3 first-try answers in a row.
-`postScore()` in `src/App.jsx` is the hook for the Moodle write-back (web service or LTI) — not wired yet.
-
-## Structure
-- `src/App.jsx` hub router; `src/components/` Hub, VocabGame, WordList, ArabicKeyboard; `src/games/JourneyMap.jsx` first game.
-- `src/vocab.js` 38 words (DRAFT English meanings and example translations, for teacher approval).
-- `src/store.js` shared XP, per-word level (0-4), badges, English-support setting (localStorage).
-- Vocabulary levels: new word -> tap -> drag letters -> light keyboard (needed letters + 3 distractors) -> full keyboard. Typed answers ignore vowels and al-.
+    npm run dev          # app on http://localhost:5180 (needs `npm run server` for login)
+    npm run server       # API on 5181
+    npm run create-teacher
+    npm test && npm run test:e2e
 
 ## Login (server)
 - `npm run create-teacher` (run it yourself in a terminal; it asks for the password and stores only a hash in `data/app.db`).

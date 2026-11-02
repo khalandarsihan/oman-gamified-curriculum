@@ -1,0 +1,11 @@
+{
+ "grades": [{ "id": 6, "ar": "الصَّفُّ السَّادِسُ", "en": "Grade 6" }],
+ "semesters": [{ "id": 1, "ar": "الْفَصْلُ الْأَوَّلُ", "en": "Semester 1" }, { "id": 2, "ar": "الْفَصْلُ الثَّانِي", "en": "Semester 2" }],
+ "subjects": [
+  { "id": "islamic", "ar": "التَّرْبِيَةُ الْإِسْلَامِيَّةُ", "en": "Islamic Studies", "icon": "🕌" },
+  { "id": "arabic", "ar": "اللُّغَةُ الْعَرَبِيَّةُ", "en": "Arabic Language", "icon": "📝" },
+  { "id": "maths", "ar": "الرِّيَاضِيَّاتُ", "en": "Mathematics", "icon": "🔢" },
+  { "id": "science", "ar": "الْعُلُومُ", "en": "Science", "icon": "🔬" },
+  { "id": "social", "ar": "الدِّرَاسَاتُ الِاجْتِمَاعِيَّةُ", "en": "Social Studies", "icon": "🌍" }
+ ]
+}

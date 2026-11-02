@@ -9,7 +9,12 @@
     "preview": "vite preview --host",
     "server": "node --disable-warning=ExperimentalWarning server/index.js",
     "create-teacher": "node --disable-warning=ExperimentalWarning scripts/create-teacher.js",
-    "start": "vite build && node --disable-warning=ExperimentalWarning server/index.js"
+    "start": "vite build && node --disable-warning=ExperimentalWarning server/index.js",
+    "content:index": "node tools/build-index.js",
+    "predev": "node tools/build-index.js",
+    "prebuild": "node tools/build-index.js",
+    "test": "node --disable-warning=ExperimentalWarning tests/server.test.mjs",
+    "test:e2e": "npm run build --silent && node --disable-warning=ExperimentalWarning tests/e2e.mjs"
   },
   "dependencies": {
     "express": "^4.21.2",
@@ -18,6 +23,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "4.3.4",
+    "puppeteer-core": "^23.11.1",
     "vite": "5.4.11"
   }
 }

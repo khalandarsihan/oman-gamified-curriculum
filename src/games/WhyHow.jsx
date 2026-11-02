@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import RoundRunner from '../components/RoundRunner.jsx';
 import TileBuilder from '../components/TileBuilder.jsx';
-import { WHYHOW, CHALLENGES } from '../content.js';
 
-function Challenges({ onDone }) {
+function Challenges({ c: CHALLENGES, onDone }) {
   const [sel, setSel] = useState([]);
   const [tries, setTries] = useState(0);
   const [status, setStatus] = useState('asking');
@@ -31,12 +30,11 @@ function Challenges({ onDone }) {
   );
 }
 
-const ROUNDS = [WHYHOW[0], WHYHOW[1], { challenges: true }, WHYHOW[2]];
-
-export default function WhyHow({ onExit }) {
+// data: { rounds: [{ type: 'build', q, qen, ans: [pieces in order], extra: [wrong pieces], hints, full } | { type: 'multi', q, qen, opts: [{ ar, en, ok }] }] }
+export default function WhyHow({ activity, onExit }) {
   return (
-    <RoundRunner title="لِمَاذَا وَكَيْفَ" titleEn="Why-and-How: the questions of the book (p. 92 and p. 94)" rounds={ROUNDS} onExit={onExit} icon="💡"
-      render={(r, done) => r.challenges ? <Challenges onDone={done} /> : (
+    <RoundRunner title={activity.ar} titleEn={`${activity.sub}. ${activity.hint}`} rounds={activity.data.rounds} onExit={onExit} icon={activity.icon}
+      render={(r, done) => r.type === 'multi' ? <Challenges c={r} onDone={done} /> : (
         <div className="card">
           <p className="mode" title="Build the answer from the pieces. Hover a piece to see its meaning.">ابْنِ الْإِجَابَةَ</p>
           <h2 className="big-prompt" title={r.qen}>{r.q}</h2>

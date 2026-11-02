@@ -1,24 +1,10 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
+import { useLesson } from '../lessons.js';
 import RoundRunner from '../components/RoundRunner.jsx';
 import Choice from '../components/Choice.jsx';
 
-// Hotspots in pixels of public/map.png (616 x 1080): [centre x, centre y, half width, half height]
-const W = 616, H = 1080;
-const PLACES = [
-  { id: 'makkah', ar: 'مَكَّةُ الْمُكَرَّمَةُ', en: 'Makkah', box: [548, 912, 55, 45] },
-  { id: 'hudaybiyya', ar: 'الْحُدَيْبِيَةُ', en: 'Hudaybiyyah', box: [442, 893, 50, 28] },
-  { id: 'jeddah', ar: 'جُدَّةُ', en: 'Jeddah', box: [190, 888, 45, 28] },
-  { id: 'quba', ar: 'قُبَاءُ', en: 'Quba', box: [340, 44, 45, 28] },
-  { id: 'madinah', ar: 'الْمَدِينَةُ الْمُنَوَّرَةُ', en: 'Madinah', box: [492, 44, 90, 28] },
-  { id: 'sea', ar: 'الْبَحْرُ الْأَحْمَرُ', en: 'the Red Sea', box: [80, 600, 75, 170] },
-];
-const ROUNDS = [
-  ...PLACES.map((p) => ({ t: 'find', p })),
-  { t: 'line', q: 'أَيُّ خَطٍّ هُوَ الطَّرِيقُ الَّذِي سَلَكَهُ الرَّسُولُ ﷺ؟', en: 'Which line is the road the Messenger took?', ok: 'الْأَخْضَرُ', opts: [['الْأَخْضَرُ', 'the green one'], ['الْأَحْمَرُ', 'the red one']] },
-  { t: 'line', q: 'أَيُّ خَطٍّ هُوَ طَرِيقُ الْقَوَافِلِ آنَذَاكَ؟', en: 'Which line is the road of the caravans back then?', ok: 'الْأَحْمَرُ', opts: [['الْأَخْضَرُ', 'the green one'], ['الْأَحْمَرُ', 'the red one']] },
-];
-
-function Find({ p, onDone }) {
+function Find({ p, d, src, onDone }) {
+  const W = d.width, H = d.height;
   const ref = useRef(null);
   const [wrong, setWrong] = useState([]);
   const [found, setFound] = useState(false);
@@ -38,7 +24,7 @@ function Find({ p, onDone }) {
       <p className="mode" title="Tap the place on the map">اضْغَطْ عَلَى الْمَكَانِ فِي الْخَرِيطَةِ</p>
       <h2 className="big-prompt" title={p.en}>{p.ar}</h2>
       <div className="mapbox" ref={ref} onClick={click} style={{ cursor: 'crosshair' }}>
-        <img src="/map.png" alt="Map of the Hijra route" draggable="false" />
+        <img src={src} alt="Map" draggable="false" />
         {wrong.map((w, i) => <span key={i} className="hot miss" style={{ left: `${(w.x / W) * 100}%`, top: `${(w.y / H) * 100}%`, width: 26, height: 26, borderRadius: '50%' }} />)}
         {(found || revealed) && <span className="hot found" style={box} />}
       </div>
@@ -51,14 +37,19 @@ function Find({ p, onDone }) {
   );
 }
 
-export default function MapExplorer({ onExit }) {
+// Tap places on an image. data: { image, width, height, places: [{ id, ar, en, box: [cx, cy, halfW, halfH] }], lineQuestions: [{ q, en, ok, opts }] }
+export default function MapExplorer({ activity, onExit }) {
+  const d = activity.data;
+  const lesson = useLesson();
+  const src = lesson.base + d.image;
+  const rounds = useMemo(() => [...d.places.map((p) => ({ t: 'find', p })), ...d.lineQuestions.map((q) => ({ t: 'line', ...q }))], [d]);
   return (
-    <RoundRunner title="مُسْتَكْشِفُ الْخَرِيطَةِ" titleEn="Map Explorer (book p. 92)" rounds={ROUNDS} onExit={onExit} icon="🗺️"
-      render={(r, done) => r.t === 'find' ? <Find key={r.p.id} p={r.p} onDone={done} /> : (
+    <RoundRunner title={activity.ar} titleEn={`${activity.sub}. ${activity.hint}`} rounds={rounds} onExit={onExit} icon={activity.icon}
+      render={(r, done) => r.t === 'find' ? <Find key={r.p.id} p={r.p} d={d} src={src} onDone={done} /> : (
         <div className="card">
           <p className="mode" title="Look at the legend of the map">انْظُرْ إِلَى الْخَرِيطَةِ</p>
           <p className="cloze" title={r.en}>{r.q}</p>
-          <div className="mapbox"><img src="/map.png" alt="Map" draggable="false" /></div>
+          <div className="mapbox"><img src={src} alt="Map" draggable="false" /></div>
           <Choice options={r.opts.map(([ar, en]) => ({ label: ar, hint: en, ok: ar === r.ok }))} onDone={done} />
         </div>
       )} />

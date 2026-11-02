@@ -43,14 +43,13 @@ export function englishMatches(typed, word) {
   });
 }
 
-let current;
-// Plays the recorded audio for a word (kind "ex" = its example sentence). Falls back to the browser voice if the file is missing.
+let currentAudio;
+// Plays the recorded audio of a word (kind "ex" = its example sentence). Falls back to the browser voice if the file is missing.
 export function speak(word, kind = '') {
   try {
-    if (current) current.pause();
-    const file = `/audio/${word.id}${kind === 'ex' ? '-ex' : ''}.mp3`;
-    current = new Audio(file);
-    current.play().catch(() => {
+    if (currentAudio) currentAudio.pause();
+    currentAudio = new Audio(kind === 'ex' ? word.audioEx : word.audio);
+    currentAudio.play().catch(() => {
       const u = new SpeechSynthesisUtterance(kind === 'ex' ? word.ex : word.ar);
       u.lang = 'ar-SA'; u.rate = 0.8; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
     });

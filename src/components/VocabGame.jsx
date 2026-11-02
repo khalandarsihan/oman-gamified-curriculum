@@ -1,14 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { WORDS, byId } from '../vocab.js';
+import { useLesson } from '../lessons.js';
 import { KEY_ROWS, shuffle, norm, arabicMatches, englishMatches, speak } from '../arabic.js';
-import { useStore, addXp, recordAnswer, wordBox, wordSeen, awardBadge, BADGES } from '../store.js';
+import { useStore, useLessonProgress, addXp, recordAnswer, wordBox, wordSeen, awardBadge, BADGES } from '../store.js';
 import ArabicKeyboard from './ArabicKeyboard.jsx';
 import Draggable from './Draggable.jsx';
 
 const ROUND = 10;
 const WEIGHT = [6, 4, 3, 2, 1]; // new words are practised most
 
-function pickWords(n) {
+function pickWords(WORDS, n) {
   const pool = WORDS.map((w) => ({ id: w.id, w: WEIGHT[wordBox(w.id)] + (wordSeen(w.id) === 0 ? 2 : 0) }));
   const out = [];
   while (out.length < n && pool.length) {
@@ -36,6 +36,7 @@ const MODE_LABEL = {
 
 function Question({ word, dir, forceTap, onDone }) {
   const st = useStore();
+  const WORDS = useLesson().words;
   const box = wordBox(word.id);
   const [mode, setMode] = useState(() => (forceTap ? 'tap' : shuffle(modesFor(dir, box))[0]));
   const target = norm(word.ar);
@@ -211,8 +212,13 @@ function Intro({ word, onGo }) {
   );
 }
 
-export default function VocabGame({ dir: dirProp, onExit }) {
-  const [queue, setQueue] = useState(() => pickWords(ROUND));
+// config: { dir: 'ae' | 'ea' | 'mix' }; the words come from the lesson
+export default function VocabGame({ activity, onExit }) {
+  const dirProp = activity.config.dir;
+  const lesson = useLesson();
+  const WORDS = lesson.words, byId = lesson.byId;
+  const progress = useLessonProgress();
+  const [queue, setQueue] = useState(() => pickWords(WORDS, ROUND));
   const [idx, setIdx] = useState(0);
   const [introDone, setIntroDone] = useState(false);
   const [results, setResults] = useState([]);
@@ -237,11 +243,11 @@ export default function VocabGame({ dir: dirProp, onExit }) {
     const got = [];
     if (awardBadge('firstRound')) got.push('firstRound');
     if (WORDS.filter((w) => wordBox(w.id) >= 2).length >= 10 && awardBadge('tenWords')) got.push('tenWords');
-    if ((st.kbd || 0) >= 5 && awardBadge('typist')) got.push('typist');
+    if ((progress.kbd || 0) >= 5 && awardBadge('typist')) got.push('typist');
     setNewBadges(got);
   }, [done]); // eslint-disable-line
 
-  const again = () => { setQueue(pickWords(ROUND)); setIdx(0); setResults([]); setIntroDone(false); setNewBadges([]); setRound((r) => r + 1); };
+  const again = () => { setQueue(pickWords(WORDS, ROUND)); setIdx(0); setResults([]); setIntroDone(false); setNewBadges([]); setRound((r) => r + 1); };
   const title = dirProp === 'ae' ? 'عَرَبِيٌّ ← English' : dirProp === 'ea' ? 'English ← عَرَبِيٌّ' : 'عَرَبِيٌّ ⇄ English';
 
   if (done) {

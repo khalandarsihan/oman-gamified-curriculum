@@ -221,3 +221,7 @@ button[title] { cursor: pointer; }
 .wgrid { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; direction: rtl; }
 .wchip { font: 1.1rem Amiri, serif; padding: 0 10px; border-radius: 8px; background: #eee; }
 .wchip.l0 { background: #e3f3e6; } .wchip.l1 { background: #c6e8cd; } .wchip.l2 { background: #9fd8ab; } .wchip.l3 { background: #6cc283; } .wchip.l4 { background: #36a95a; color: #fff; }
+
+.lessonbox { margin: 8px 0 12px; padding: 8px; background: #f7fbf8; border-radius: 10px; }
+.gcard.lesson { align-items: center; text-align: center; }
+.gcard.lesson .gt { font-size: 1.4rem; }

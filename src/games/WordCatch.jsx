@@ -1,11 +1,12 @@
 import React, { useEffect, useReducer, useRef, useState } from 'react';
 import Shell from '../components/Shell.jsx';
-import { WORDS } from '../vocab.js';
+import { useLesson } from '../lessons.js';
 import { shuffle } from '../arabic.js';
 import { addXp } from '../store.js';
 
 const ARENA_H = 420;
-export default function WordCatch({ onExit }) {
+export default function WordCatch({ activity, onExit }) {
+  const WORDS = useLesson().words;
   const [phase, setPhase] = useState('menu');
   const [dir, setDir] = useState('ea');
   const [result, setResult] = useState(null);
@@ -55,7 +56,7 @@ export default function WordCatch({ onExit }) {
 
   if (phase === 'menu' || phase === 'end') {
     return (
-      <Shell title="اصْطَدِ الْكَلِمَةَ" titleEn="Word Catch" onExit={onExit}>
+      <Shell title={activity.ar} titleEn={activity.sub} onExit={onExit}>
         <div className="vq"><div className="card" style={{ textAlign: 'center' }}>
           {phase === 'end' && <><div className="badge">🧺</div><p className="big-xp" title="Words caught">{result.score}</p><p className="gain">+{result.score * 2} XP</p></>}
           <p className="mode" title="Catch the words that match, and avoid the wrong ones. Move the basket with the mouse, your finger or the arrow keys.">حَرِّكِ السَّلَّةَ وَاصْطَدِ الْكَلِمَةَ الصَّحِيحَةَ!</p>
@@ -70,7 +71,7 @@ export default function WordCatch({ onExit }) {
 
   const s = g.current;
   return (
-    <Shell title="اصْطَدِ الْكَلِمَةَ" titleEn="Word Catch" onExit={onExit}
+    <Shell title={activity.ar} titleEn={activity.sub} onExit={onExit}
       extra={<><span className="chip" title="Caught">🧺 {s.score}</span><span className="chip" title="Lives">{'❤️'.repeat(Math.max(0, s.lives))}</span><span className="chip" title="Seconds left">⏱ {Math.max(0, Math.ceil(s.time))}</span></>}>
       <div className="vq" style={{ width: 'min(600px,100%)' }}>
         <div className="target" title="Catch this word">{dir === 'ea' ? s.target.en : <span style={{ fontFamily: 'Amiri,serif', fontSize: '2rem' }}>{s.target.ar}</span>}</div>

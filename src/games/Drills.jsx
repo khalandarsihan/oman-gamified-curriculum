@@ -1,13 +1,13 @@
 import React, { useMemo } from 'react';
 import RoundRunner from '../components/RoundRunner.jsx';
 import Choice from '../components/Choice.jsx';
-import { DRILLS } from '../content.js';
 import { shuffle } from '../arabic.js';
 
-export default function Drills({ onExit }) {
-  const rounds = useMemo(() => shuffle(DRILLS).slice(0, 10), []);
+// data: { drills: [{ kind: 'toAr', frame, en, ans, opts } | { kind: 'toEn', ar, mark, ans, opts }] }
+export default function Drills({ activity, onExit }) {
+  const rounds = useMemo(() => shuffle(activity.data.drills).slice(0, 10), [activity]);
   return (
-    <RoundRunner title="بَدِّلِ الْكَلِمَةَ" titleEn="Substitution drills: swap one word" rounds={rounds} onExit={onExit} icon="🔁"
+    <RoundRunner title={activity.ar} titleEn={`${activity.sub}. ${activity.hint}`} rounds={rounds} onExit={onExit} icon={activity.icon}
       render={(d, done) => d.kind === 'toAr' ? (
         <div className="card">
           <p className="mode" title="Choose the Arabic word that matches the English sentence">اخْتَرِ الْكَلِمَةَ الْمُنَاسِبَةَ</p>

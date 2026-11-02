@@ -1,15 +1,17 @@
 import React, { useState } from 'react';
-import { WORDS } from '../vocab.js';
+import { useLesson } from '../lessons.js';
 import { speak } from '../arabic.js';
-import { useStore, setSupport } from '../store.js';
+import { useStore, useLessonProgress, setSupport } from '../store.js';
 
-export default function WordList({ onExit }) {
+export default function WordList({ activity, onExit }) {
   const st = useStore();
+  const WORDS = useLesson().words;
+  const progress = useLessonProgress();
   const [open, setOpen] = useState({});
   return (
     <div className="page">
       <header className="bar">
-        <div className="title"><button className="icon" onClick={onExit} title="Home">🏠</button> قَائِمَةُ الْكَلِمَاتِ</div>
+        <div className="title"><button className="icon" onClick={onExit} title="Back">🏠</button> {activity.ar}</div>
         <div className="seg" title="How much English to show">
           {[['open', 'English'], ['hover', 'Hover'], ['off', 'Hidden']].map(([k, label]) => (
             <button key={k} className={st.support === k ? 'on' : ''} onClick={() => setSupport(k)}>{label}</button>
@@ -18,7 +20,7 @@ export default function WordList({ onExit }) {
       </header>
       <ul className="wlist">
         {WORDS.map((w) => {
-          const box = st.words[w.id]?.box || 0;
+          const box = progress.words[w.id]?.box || 0;
           const show = st.support === 'open' || open[w.id];
           return (
             <li key={w.id} className="witem">

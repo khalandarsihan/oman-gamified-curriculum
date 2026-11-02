@@ -40,6 +40,22 @@ function auth(req, res, next) {
 }
 const teacherOnly = (req, res, next) => (req.user.role === 'teacher' ? next() : res.status(403).json({ error: 'Teacher only' }));
 
+// ---------- progress shape ----------
+// Current shape: { xp, support, lessons: { [lessonId]: { xp, words, badges, kbd } } }.
+// Older saves were one flat record that belonged to the first lesson; convert it when read.
+const LEGACY_LESSON = 'g6-s1-islamic-u2l6';
+function normalizeState(raw) {
+  const s = typeof raw === 'string' ? JSON.parse(raw || '{}') : raw || {};
+  if (s.lessons) return { xp: s.xp || 0, support: s.support || 'hover', lessons: s.lessons };
+  if (!s.words && !s.xp) return { xp: 0, support: s.support || 'hover', lessons: {} };
+  return { xp: s.xp || 0, support: s.support || 'hover', lessons: { [LEGACY_LESSON]: { xp: s.xp || 0, words: s.words || {}, badges: s.badges || [], kbd: s.kbd || 0 } } };
+}
+const LESSON_ID_RE = /^[a-z0-9-]{3,60}$/;
+function cleanLesson(l) {
+  if (!l || typeof l !== 'object' || !Number.isFinite(l.xp) || l.xp < 0 || l.xp >= 1e7 || typeof l.words !== 'object' || !Array.isArray(l.badges)) return null;
+  return { xp: Math.floor(l.xp), words: l.words, badges: l.badges.filter((b) => typeof b === 'string').slice(0, 50), kbd: Number(l.kbd) || 0 };
+}
+
 // ---------- login (with a simple brute-force limit) ----------
 const fails = new Map();
 const LIMIT = 5, WINDOW = 10 * 60e3;
@@ -58,7 +74,7 @@ app.post('/api/login', (req, res) => {
   fails.delete(key);
   db.prepare('UPDATE users SET last_login = ? WHERE id = ?').run(Date.now(), u.id);
   startSession(req, res, u.id);
-  res.json({ user: { id: u.id, username: u.username, display: u.display, role: u.role }, state: JSON.parse(u.state) });
+  res.json({ user: { id: u.id, username: u.username, display: u.display, role: u.role }, state: normalizeState(u.state) });
 });
 app.post('/api/logout', (req, res) => {
   const raw = cookie(req, 'sid');
@@ -67,16 +83,22 @@ app.post('/api/logout', (req, res) => {
 });
 app.get('/api/me', auth, (req, res) => {
   const u = db.prepare('SELECT state FROM users WHERE id = ?').get(req.user.id);
-  res.json({ user: { id: req.user.id, username: req.user.username, display: req.user.display, role: req.user.role }, state: JSON.parse(u.state) });
+  res.json({ user: { id: req.user.id, username: req.user.username, display: req.user.display, role: req.user.role }, state: normalizeState(u.state) });
 });
 
 // ---------- student progress ----------
 app.put('/api/state', auth, (req, res) => {
   const s = req.body;
-  const ok = s && typeof s === 'object' && Number.isFinite(s.xp) && s.xp >= 0 && s.xp < 1e7 && typeof s.words === 'object' && Array.isArray(s.badges) && ['open', 'hover', 'off'].includes(s.support);
+  const ok = s && typeof s === 'object' && Number.isFinite(s.xp) && s.xp >= 0 && s.xp < 1e7 && ['open', 'hover', 'off'].includes(s.support) && s.lessons && typeof s.lessons === 'object' && !Array.isArray(s.lessons);
   if (!ok) return res.status(400).json({ error: 'Bad progress data' });
-  const clean = { xp: Math.floor(s.xp), words: s.words, badges: s.badges.filter((b) => typeof b === 'string').slice(0, 50), support: s.support, kbd: Number(s.kbd) || 0 };
-  db.prepare('UPDATE users SET state = ? WHERE id = ?').run(JSON.stringify(clean), req.user.id);
+  const lessons = {};
+  for (const [id, l] of Object.entries(s.lessons)) {
+    const c = LESSON_ID_RE.test(id) && cleanLesson(l);
+    if (!c) return res.status(400).json({ error: 'Bad progress data' });
+    lessons[id] = c;
+  }
+  if (Object.keys(lessons).length > 500) return res.status(400).json({ error: 'Too many lessons' });
+  db.prepare('UPDATE users SET state = ? WHERE id = ?').run(JSON.stringify({ xp: Math.floor(s.xp), support: s.support, lessons }), req.user.id);
   res.json({ ok: true });
 });
 app.post('/api/password', auth, (req, res) => {
@@ -92,10 +114,16 @@ app.post('/api/password', auth, (req, res) => {
 
 // ---------- teacher ----------
 const summary = (u) => {
-  const st = JSON.parse(u.state || '{}');
-  const words = Object.entries(st.words || {});
-  return { id: u.id, username: u.username, display: u.display, disabled: !!u.disabled, lastLogin: u.last_login, xp: st.xp || 0,
-    known: words.filter(([, w]) => w.box >= 3).length, seen: words.length, badges: st.badges || [], words: st.words || {} };
+  const st = normalizeState(u.state);
+  const lessons = {};
+  let known = 0, seen = 0, badges = 0;
+  for (const [id, l] of Object.entries(st.lessons)) {
+    const words = Object.values(l.words || {});
+    const k = words.filter((w) => w.box >= 3).length;
+    lessons[id] = { xp: l.xp || 0, known: k, seen: words.length, badges: l.badges || [], words: l.words || {} };
+    known += k; seen += words.length; badges += (l.badges || []).length;
+  }
+  return { id: u.id, username: u.username, display: u.display, disabled: !!u.disabled, lastLogin: u.last_login, xp: st.xp || 0, known, seen, badges, lessons };
 };
 app.get('/api/students', auth, teacherOnly, (req, res) => {
   res.json({ students: db.prepare("SELECT * FROM users WHERE role = 'student' ORDER BY username").all().map(summary) });

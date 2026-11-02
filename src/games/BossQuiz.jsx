@@ -1,16 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import Shell from '../components/Shell.jsx';
-import { QUESTIONS } from '../data.js';
 import { addXp, awardBadge, BADGES } from '../store.js';
 import { shuffle } from '../arabic.js';
 
-// Book exercise "choose the correct answer" (p. 93, question 1) joins the ladder as the final boss question.
-const BOOK_Q = { ar: '﴿إِلَّا تَنصُرُوهُ فَقَدْ نَصَرَهُ اللَّهُ﴾ الَّذِي نَصَرَهُ اللهُ فِي هَذِهِ الْآيَةِ هُوَ:', en: 'Who is the one God supported in this verse? (book p. 93, question 1)',
-  opts: [{ ar: 'أَبُو بَكْرٍ الصِّدِّيقُ', en: 'Abu Bakr al-Siddiq' }, { ar: 'الرَّسُولُ ﷺ', en: 'the Messenger' }, { ar: 'عَبْدُ اللهِ بْنُ أَبِي بَكْرٍ', en: 'Abdullah ibn Abi Bakr' }, { ar: 'عَلِيُّ بْنُ أَبِي طَالِبٍ', en: 'Ali ibn Abi Talib' }],
-  a: 1, hint: 'Page 93, exercise 1: think about who left Makkah.', station: 4 };
-
-export default function BossQuiz({ onExit }) {
-  const list = useMemo(() => [...shuffle(QUESTIONS), BOOK_Q], []);
+// data: { questions: [{ ar, en, opts: [{ ar, en }], a, hint }], final?: question }  (the final one always comes last)
+export default function BossQuiz({ activity, onExit }) {
+  const list = useMemo(() => [...shuffle(activity.data.questions), ...(activity.data.final ? [activity.data.final] : [])], []); // eslint-disable-line
   const [i, setI] = useState(0);
   const [state, setState] = useState('asking'); // asking | right | lost | won
   const [removed, setRemoved] = useState([]);
@@ -30,7 +25,7 @@ export default function BossQuiz({ onExit }) {
   const half = () => { const w = shuffle(q.opts.map((_, k) => k).filter((k) => k !== q.a)).slice(0, 2); setRemoved(w); setLife((l) => ({ ...l, half: false })); };
 
   return (
-    <Shell title="التَّحَدِّي" titleEn="Boss Quiz: climb the ladder" onExit={onExit}
+    <Shell title={activity.ar} titleEn={`${activity.sub}. ${activity.hint}`} onExit={onExit}
       extra={<span className="chip" title="Question">{i + 1}/{list.length}</span>}>
       <div className="vq">
         <div className="card">

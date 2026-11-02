@@ -1,11 +1,11 @@
 import React from 'react';
 import RoundRunner from '../components/RoundRunner.jsx';
 import TileBuilder from '../components/TileBuilder.jsx';
-import { STORY_ROUNDS } from '../content.js';
 
-export default function StoryBuilder({ onExit }) {
+// Put events (or any list of sentences) in the right order. data: { rounds: [{ title, en, events: [{ ar, en }] }] }
+export default function StoryBuilder({ activity, onExit }) {
   return (
-    <RoundRunner title="بِنَاءُ الْقِصَّةِ" titleEn="Story Builder: put the events in order" rounds={STORY_ROUNDS} onExit={onExit} icon="📜"
+    <RoundRunner title={activity.ar} titleEn={`${activity.sub}. ${activity.hint}`} rounds={activity.data.rounds} onExit={onExit} icon={activity.icon}
       render={(r, done) => (
         <div className="card">
           <p className="mode" title="Put the events in the right order">رَتِّبِ الْأَحْدَاثَ</p>
