@@ -1,0 +1,22 @@
+[Unit]
+Description=Hijra game (app + API)
+After=network.target
+
+[Service]
+User=hijra
+Group=hijra
+WorkingDirectory=/opt/hijra/app
+Environment=NODE_ENV=production PORT=5181 HOST=127.0.0.1 TRUST_PROXY=1 DATA_DIR=/var/lib/hijra
+ExecStart=/opt/hijra/node/bin/node --disable-warning=ExperimentalWarning server/index.js
+Restart=on-failure
+RestartSec=3
+# keep the game small so it can never starve the DNS resolver on the same machine
+MemoryMax=200M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/hijra /var/backups/hijra
+
+[Install]
+WantedBy=multi-user.target

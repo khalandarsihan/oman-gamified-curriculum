@@ -1,0 +1,23 @@
+{
+  "name": "oman-gamified-curriculum",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host",
+    "server": "node --disable-warning=ExperimentalWarning server/index.js",
+    "create-teacher": "node --disable-warning=ExperimentalWarning scripts/create-teacher.js",
+    "start": "vite build && node --disable-warning=ExperimentalWarning server/index.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "4.3.4",
+    "vite": "5.4.11"
+  }
+}

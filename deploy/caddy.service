@@ -1,0 +1,20 @@
+[Unit]
+Description=Caddy web server for the Hijra game (HTTPS)
+After=network.target
+
+[Service]
+User=hijra
+Group=hijra
+Environment=XDG_DATA_HOME=/var/lib/hijra-caddy XDG_CONFIG_HOME=/var/lib/hijra-caddy/config
+ExecStart=/opt/hijra/caddy/caddy run --config /opt/hijra/Caddyfile --adapter caddyfile
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+MemoryMax=120M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/hijra-caddy
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
